@@ -342,9 +342,10 @@ footer span{margin:0 5px}
 .edit-form{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;margin-top:12px;padding-top:14px;border-top:1px solid var(--line)}
 .edit-form .extra,.edit-form .alert{grid-column:1/-1;margin:0}
 .tablephoto{margin:16px 0 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--paper);scroll-margin-bottom:96px}
-.tablephoto img{display:block;width:100%;aspect-ratio:16/10;max-height:360px;object-fit:cover;background:#efe7d8}
+.tablephoto{text-align:center;background:#efe7d8}
+.tablephoto img{display:block;width:auto;max-width:100%;height:auto;max-height:80vh;margin:0 auto}
 .tp-empty{padding:40px 16px;text-align:center;color:var(--sub);background:#efe7d8}
-.tablephoto figcaption{padding:11px 15px;font-weight:600;color:var(--brown)}
+.tablephoto figcaption{padding:11px 15px;font-weight:600;color:var(--brown);background:var(--paper)}
 </style>
 </head>
 <body>
@@ -635,7 +636,7 @@ footer span{margin:0 5px}
 <script>
 // ====== DÁN firebaseConfig CỦA BẠN VÀO ĐÂY (Firebase Console > Project settings > Your apps) ======
 // URL Google Apps Script để gửi email khi có phiếu đặt bàn mới (xem hướng dẫn). Để nguyên nếu chưa dùng.
-window.NOTIFY_URL = "https://script.google.com/macros/s/AKfycbzCjwJ8wq6fWHAwziSwiDRPmoWuQpVOjG9vFg2W8FYNxrMTIRYsyqarIvJQjp0RFrXI/exec";
+window.NOTIFY_URL = "https://script.google.com/macros/s/AKfycbzRLFqSRore8ZW3kG74lNhzoFBpFnUdMMQ-19E9_txJfDYRO0h51P0Uyhc4ntOIukGRgA/exec";
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyDS4Q4RGJ11q91FY-A_XoDREYzOjIVH8oo",
   authDomain: "tirangdatban-14192.firebaseapp.com",
@@ -678,6 +679,15 @@ const pending='Chờ xác nhận', confirmed='Đã xác nhận', cancelled='Đã
 const key='tirang_bookings';
 // Ảnh bàn: đặt trong thư mục images/tables/, tên file = mã bàn (T01.jpg, T02.jpg...). Thử lần lượt các đuôi file bên dưới.
 const IMG_DIR='images/tables/', IMG_EXT=['jpg','jpeg','png','webp'];
+// Nếu tên file ảnh khác mã bàn thì khai báo ở đây: 'mã bàn':'tên file không có đuôi'. Bàn nào không khai báo sẽ tìm theo mã bàn (T01.jpg...).
+const IMG_NAME={
+  T01:'T1_01',T02:'T1_02',T03:'T1_03',
+  T04:'T2_01',T05:'T2_02',T06:'T2_03',T07:'T2_04',T08:'T2_05',T09:'T2_06',
+  T10:'L2_01',T11:'L2_02',T12:'L2_03',
+  T13:'BC2',T14:'BC2',
+  T15:'T3_01',T16:'T3_02',T17:'T3_03',
+  T18:'BC3_01',T19:'BC3_01',T20:'BC3_03',T21:'BC3_04',T22:'BC3_05',T23:'BC3_06',T24:'BC3_07'
+};
 let photoFor='';
 let inMemory=false, memory=[], rows=[], loadedDay='', syncId=0;
 let step=1, time='', period=0, selected='', saving=false, adminOpen=false;
@@ -933,13 +943,15 @@ function showPhoto() {
   txt('tablePhotoCap','Bàn '+t.id+' · '+t.area+' · '+t.capacity+' chỗ');
   if (photoFor===t.id) return;
   photoFor=t.id; let n=0;
+  const cands=[...new Set([IMG_NAME[t.id],t.id].filter(Boolean))].flatMap(nm=>IMG_EXT.map(e=>IMG_DIR+nm+'.'+e));
   img.hidden=false; show('tablePhotoEmpty',false);
   img.alt='Ảnh bàn '+t.id+' tại '+t.area;
-  const load=()=>{ img.src=IMG_DIR+t.id+'.'+IMG_EXT[n]; };
-  img.onerror=()=>{ if (++n<IMG_EXT.length) load(); else { img.hidden=true; show('tablePhotoEmpty',true); } };
+  const load=()=>{ img.src=cands[n]; };
+  const see=()=>fig.scrollIntoView({block:'nearest',behavior:'smooth'});
+  img.onload=see;
+  img.onerror=()=>{ if (++n<cands.length) load(); else { img.hidden=true; show('tablePhotoEmpty',true); see(); } };
   load();
   fig.hidden=false;
-  fig.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function renderMap() {
   const loaded=loadedDay===day() && !!day() && !loadError;

@@ -341,11 +341,10 @@ footer span{margin:0 5px}
 .admin-row{flex-wrap:wrap}
 .edit-form{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;margin-top:12px;padding-top:14px;border-top:1px solid var(--line)}
 .edit-form .extra,.edit-form .alert{grid-column:1/-1;margin:0}
-.tablephoto{margin:16px 0 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--paper);scroll-margin-bottom:96px}
-.tablephoto{text-align:center;background:#efe7d8}
-.tablephoto img{display:block;width:auto;max-width:100%;height:auto;max-height:80vh;margin:0 auto}
-.tp-empty{padding:40px 16px;text-align:center;color:var(--sub);background:#efe7d8}
-.tablephoto figcaption{padding:11px 15px;font-weight:600;color:var(--brown);background:var(--paper)}
+.tablephoto{flex:0 0 100%;width:100%;box-sizing:border-box;margin:8px 0 4px;padding:8px;border:1px solid var(--line);border-radius:14px;background:#efe7d8;text-align:center;scroll-margin-bottom:96px}
+.tablephoto img{display:block;width:auto;height:auto;max-width:100%;max-height:70vh;object-fit:contain;margin:0 auto;border-radius:8px}
+.tp-empty{padding:32px 16px;text-align:center;color:var(--sub)}
+.tablephoto figcaption{padding:10px 6px 2px;font-weight:600;color:var(--brown)}
 </style>
 </head>
 <body>
@@ -626,7 +625,7 @@ footer span{margin:0 5px}
   "areas":[
     {"name":"Tầng 1","tables":[["T01",2],["T02",2],["T03",2]]},
     {"name":"Tầng 2","tables":[["T04",4],["T05",4],["T06",4],["T07",4],["T08",4],["T09",4]]},
-    {"name":"Lửng 2","tables":[["T10",4],["T11",2],["T12",2]]},
+    {"name":"Lửng 2","tables":[["T10",2],["T11",4],["T12",2]]},
     {"name":"Ban công 2","tables":[["T13",2],["T14",2]]},
     {"name":"Tầng 3","tables":[["T15",4],["T16",4],["T17",6]]},
     {"name":"Ban công 3","tables":[["T18",2],["T19",2],["T20",2],["T21",2],["T22",2],["T23",2],["T24",2]]}
@@ -937,11 +936,28 @@ function updateTicket() {
   txt('mobWhen',range(time)+(validQty()?' · '+qty()+' khách':''));
   txt('mobileSummary',item?'Bàn '+item.id+' · '+item.area+' · '+qty()+' khách\n'+formatDay(day())+' · '+range(time):'');
 }
+function placePhoto() {
+  const t=selectedTable(), fig=$('tablePhoto');
+  if (!t) return;
+  const b=rowByTable.get(t.id).b, group=b.parentElement;
+  fig.hidden=true;
+  let last=b;
+  for (const e of group.children) {
+    if (e!==fig && e.tagName==='BUTTON' && Math.abs(e.offsetTop-b.offsetTop)<30) last=e;
+  }
+  if (last.nextElementSibling!==fig) last.after(fig);
+  fig.hidden=false;
+}
+let photoTimer;
+window.addEventListener('resize',()=>{
+  clearTimeout(photoTimer);
+  photoTimer=setTimeout(()=>{ if (step===1 && selected) placePhoto(); },150);
+});
 function showPhoto() {
   const t=selectedTable(), fig=$('tablePhoto'), img=$('tablePhotoImg');
   if (!t) { fig.hidden=true; img.removeAttribute('src'); photoFor=''; return; }
   txt('tablePhotoCap','Bàn '+t.id+' · '+t.area+' · '+t.capacity+' chỗ');
-  if (photoFor===t.id) return;
+  if (photoFor===t.id) { placePhoto(); return; }
   photoFor=t.id; let n=0;
   const cands=[...new Set([IMG_NAME[t.id],t.id].filter(Boolean))].flatMap(nm=>IMG_EXT.map(e=>IMG_DIR+nm+'.'+e));
   img.hidden=false; show('tablePhotoEmpty',false);
@@ -951,7 +967,7 @@ function showPhoto() {
   img.onload=see;
   img.onerror=()=>{ if (++n<cands.length) load(); else { img.hidden=true; show('tablePhotoEmpty',true); see(); } };
   load();
-  fig.hidden=false;
+  placePhoto();
 }
 function renderMap() {
   const loaded=loadedDay===day() && !!day() && !loadError;

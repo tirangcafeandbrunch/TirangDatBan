@@ -580,6 +580,7 @@ footer span{margin:0 5px}
         <button class="light" id="refresh">Làm mới</button>
       </div>
     </div>
+    <p id="adminRole" class="extra" style="margin:0 0 14px"></p>
     <section class="panel" id="rolesPanel" aria-labelledby="rolesTitle" hidden>
       <h2 id="rolesTitle">Quản trị viên đặt bàn</h2>
       <p class="role-help">Quản trị viên có thể xem thông tin khách, xác nhận và hủy bàn. Chỉ chủ quán được cấp hoặc thu hồi quyền. Hãy dùng email ChatGPT đã được chia sẻ trang web. Thao tác này không gửi lời mời truy cập.</p>
@@ -669,7 +670,10 @@ const node = (tag, content, cls) => {
 const fb = !!window.fbp;
 const server = fb || document.documentElement.dataset.service === 'server';
 let adminAllowed = !fb && (!server || document.documentElement.dataset.admin === 'yes');
-const ADMIN_EMAIL = 'admin@tirangdatban.app';
+const ADMIN_EMAIL = 'admin@tirangdatban.app';              // Quản lý: xem + xác nhận + sửa + hủy
+const STAFF_EMAILS = ['nhanvien@tirangdatban.app'];        // Nhân viên: chỉ xem (thêm email nếu có nhiều nhân viên)
+let userRole = '';                                         // '', 'manager' hoặc 'staff'
+const canEdit = () => !fb || userRole==='manager';
 const isOwner = server && document.documentElement.dataset.role === 'owner';
 const cafe = JSON.parse($('cafe').textContent);
 const tables = [];
@@ -1279,11 +1283,11 @@ function renderAdmin() {
     if (r.note) info.append(node('p','Ghi chú · '+r.note,'extra'));
     row.append(info);
     const actions=node('div',null,'row-actions');
-    if (r.status===pending) {
+    if (canEdit() && r.status===pending) {
       const ok=node('button','Xác nhận','primary');
       ok.onclick=()=>changeStatus(r,confirmed); actions.append(ok);
     }
-    if(r.status!==cancelled) {
+    if(canEdit() && r.status!==cancelled) {
       const edit=node('button','Sửa bàn','light');
       edit.onclick=()=>openEdit(r,row); actions.append(edit);
       const cancel=node('button','Hủy bàn','danger');
@@ -1307,6 +1311,7 @@ async function loadAdmin() {
   }
 }
 async function changeStatus(r,status) {
+  if (!canEdit()) return msg('adminAlert','Nhân viên chỉ được xem, không được thay đổi.');
   if (status===cancelled && !confirm('Hủy yêu cầu '+r.id+' và mở lại bàn '+r.table+'?')) return;
   try {
     if (server) await api('admin',{id:r.id,status});
@@ -1322,6 +1327,7 @@ async function changeStatus(r,status) {
   }
 }
 async function moveBooking(r,to) {
+  if (!canEdit()) throw err('Nhân viên chỉ được xem, không được thay đổi.',403);
   if (server) return api('admin',{id:r.id,move:true,date:to.date,time:to.time,table:to.table});
   const tb=tableOf(to.table);
   await writeLocal(list=>{
@@ -1333,6 +1339,7 @@ async function moveBooking(r,to) {
   });
 }
 function openEdit(r,row) {
+  if (!canEdit()) return;
   const old=row.querySelector('.edit-form');
   if (old) { old.remove(); return; }
   const f=node('form',null,'edit-form'), slots=periods.flat();
@@ -1435,8 +1442,13 @@ function tick() {
   if (step!==2 || !attempt) refresh(true);
 }
 function applyAuth(user) {
-  const ok=!!user && user.email===ADMIN_EMAIL;
+  const em=user && user.email;
+  userRole = em===ADMIN_EMAIL ? 'manager' : STAFF_EMAILS.includes(em) ? 'staff' : '';
+  const ok=!!userRole;
   adminAllowed=ok;
+  show('export',userRole==='manager');
+  txt('adminRole',userRole==='staff'?'Bạn đang đăng nhập với quyền Nhân viên: chỉ được xem, không được xác nhận, sửa hoặc hủy bàn.':userRole==='manager'?'Bạn đang đăng nhập với quyền Quản lý.':'');
+  if (adminOpen) renderAdmin();
   show('adminTab',ok); show('logoutTab',!!user); show('loginTab',!user);
   if (!ok && adminOpen) viewAdmin(false);
 }
@@ -1491,7 +1503,7 @@ function init() {
       msg('adminAlert',say(e));
     }
   });
-  show('export',isOwner || !server || fb);
+  show('export',fb?false:(isOwner || !server));
   if (isOwner) {
     on('rolesToggle','click',()=>{
       if (!$('rolesPanel').hidden) return closeRoles();

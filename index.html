@@ -345,6 +345,12 @@ footer span{margin:0 5px}
 .tablephoto img{display:block;width:auto;height:auto;max-width:100%;max-height:70vh;object-fit:contain;margin:0 auto;border-radius:8px}
 .tp-empty{padding:32px 16px;text-align:center;color:var(--sub)}
 .tablephoto figcaption{padding:10px 6px 2px;font-weight:600;color:var(--brown)}
+.notice{margin-top:20px;padding:14px 16px;max-height:400px;overflow-y:auto;background:#f5efe3;color:#65513f;border:1px solid #e4d9c5;border-radius:10px;font-size:.93rem;line-height:1.6;-webkit-overflow-scrolling:touch}
+.notice h3{margin:0 0 8px;font-size:.98rem;letter-spacing:.02em;color:#4a3426}
+.notice p{margin:0 0 10px}.notice p:last-child{margin-bottom:0}
+.notice a{color:inherit}
+.hint{margin:8px 0 0;font-size:.85rem;color:var(--sub)}
+#agree:disabled+span{opacity:.55}
 </style>
 </head>
 <body>
@@ -459,8 +465,17 @@ footer span{margin:0 5px}
         </div>
         <label for="note">Ghi chú cho quán</label>
         <textarea id="note" rows="3" placeholder="Ví dụ, cần thêm ghế cho bé…" maxlength="600"></textarea>
-        <p class="policy">Ti-răng giữ bàn trong <strong>15 phút</strong> kể từ giờ hẹn. Sau thời gian này, quán có thể hủy chỗ.</p>
-        <label class="agree" for="agree"><input id="agree" type="checkbox" required><span>Tôi đồng ý với quy định giữ bàn của Ti-răng. <b>*</b></span></label>
+        <div id="notice" class="notice" tabindex="0" role="region" aria-label="Lưu ý khi ghé Ti Răng">
+          <h3>MỘT CHÚT LƯU Ý KHI GHÉ TI RĂNG ♡</h3>
+          <p>Để mọi khách hàng đều có cơ hội tận hưởng không gian tại Ti Răng, chúng mình xin phép giới hạn thời gian sử dụng bàn tối đa <strong>3 tiếng 30 phút</strong> cho mỗi lượt khách.</p>
+          <p>Nếu bạn muốn ở lại lâu hơn để tiếp tục trò chuyện và tận hưởng khoảng thời gian tại quán, chúng mình rất vui được phục vụ thêm đồ uống và các món ăn. Việc sắp xếp thời gian ngồi thêm sẽ tùy thuộc vào tình trạng bàn thực tế nhé!</p>
+          <p>Mong bạn thông cảm và cảm ơn bạn đã lựa chọn Ti Răng. Chúc bạn có những phút giây thật vui và thoải mái tại đây! ♡</p>
+          <p>Để đảm bảo trải nghiệm tốt nhất khách hàng, Ti-răng sẽ giữ chỗ trong vòng <strong>15 phút</strong> so với giờ hẹn đặt bàn của bạn, trường hợp mình quá thời gian keep bàn chúng tớ xin phép tự huỷ chỗ. Sau khi điền thông tin chúng tớ sẽ confirm qua fanpage hoặc gmail.</p>
+          <p>Mọi điều cần lưu ý vui lòng bạn liên hệ qua hotline: <a href="tel:0866936820"><strong>086 6936820</strong></a> để chúng tớ hỗ trợ tức thời.</p>
+          <p><strong>Bạn nhớ đến đúng giờ nhé!</strong></p>
+        </div>
+        <p id="noticeHint" class="hint">Vui lòng kéo xuống đọc hết các lưu ý trên để có thể tick đồng ý.</p>
+        <label class="agree" for="agree"><input id="agree" type="checkbox" required disabled><span>Tôi đã đọc kỹ và đồng ý với các lưu ý của Ti-răng. <b>*</b></span></label>
         <div id="formAlert" class="alert" role="alert" hidden></div>
         <button class="primary" id="send" type="submit">Gửi yêu cầu đặt bàn</button>
       </form>
@@ -542,7 +557,7 @@ footer span{margin:0 5px}
             <p id="ticketHint" hidden>Kiểm tra lại bàn và thời gian trước khi gửi yêu cầu.</p>
           </div>
         </div>
-        <div class="aside-note"><svg class="i"><use href="#i-info"/></svg><span>Mỗi lượt đặt bàn kéo dài <strong>3 giờ</strong>. Quán giữ chỗ tối đa <strong>15 phút</strong> sau giờ hẹn.</span></div>
+        <div class="aside-note"><svg class="i"><use href="#i-info"/></svg><span>Thời gian sử dụng bàn tối đa <strong>3 tiếng 30 phút</strong> mỗi lượt. Quán giữ chỗ <strong>15 phút</strong> so với giờ hẹn.</span></div>
       </aside>
     </div>
     <div id="mobileBar" hidden>
@@ -622,7 +637,7 @@ footer span{margin:0 5px}
 
 <script type="application/json" id="cafe">
 {
-  "minutes":180,
+  "minutes":210,
   "areas":[
     {"name":"Tầng 1","tables":[["T01",2],["T02",2],["T03",2]]},
     {"name":"Tầng 2","tables":[["T04",4],["T05",4],["T06",4],["T07",4],["T08",4],["T09",4]]},
@@ -1013,6 +1028,7 @@ function setStep(value,move=true) {
   show('layout',step!==3); show('selectStep',step===1); show('detailStep',step===2);
   show('ticketAction',step===1); show('ticketHint',step===2); show('result',step===3);
   show('mobileBar',step===1);
+  if (step===2) setTimeout(checkNotice,60);
   document.body.classList.toggle('choosing',step===1 && !adminOpen);
   txt('heading',['Đặt bàn tại Ti-răng','Thông tin đặt bàn','Phiếu hẹn tại Ti-răng'][step-1]);
   document.querySelectorAll('.steps li').forEach((li,i)=>{
@@ -1085,12 +1101,24 @@ function formData() {
     name:value('name'),phone:value('phone'),social:value('social'),member:value('member'),
     note:value('note'),agree:$('agree').checked};
 }
+let noticeRead=false;
+function checkNotice() {
+  const n=$('notice');
+  if (noticeRead || !n.clientHeight) return;
+  if (n.scrollTop+n.clientHeight>=n.scrollHeight-6) {
+    noticeRead=true; $('agree').disabled=false; show('noticeHint',false);
+  }
+}
+function resetNotice() {
+  noticeRead=false; $('agree').disabled=true; $('agree').checked=false;
+  $('notice').scrollTop=0; show('noticeHint',true);
+}
 function validate(x) {
   const checks=[
     ['name',!!x.name,'Vui lòng nhập họ và tên.'],
     ['phone',/^\+?\d{8,15}$/.test(x.phone.replace(/[ .()\-]/g,'')),'Vui lòng nhập số điện thoại hợp lệ từ 8 đến 15 chữ số.'],
     ['social',!!x.social,'Hãy cho quán biết bạn biết Ti-răng qua đâu.'],
-    ['agree',x.agree,'Vui lòng xác nhận quy định giữ bàn 15 phút.']
+    ['agree',x.agree && noticeRead,'Vui lòng kéo xuống đọc hết các lưu ý và tick đồng ý trước khi gửi yêu cầu đặt bàn.']
   ];
   for (const [id,ok,message] of checks) {
     $(id).removeAttribute('aria-invalid');
@@ -1147,7 +1175,7 @@ async function submitBooking(event) {
     if (!result.id || result.id!==x.id) throw err('Chưa nhận được mã yêu cầu. Vui lòng thử gửi lại.');
     rows.push({table:x.table,time:x.time});
     selected=''; notice=''; attempt=null;
-    $('detailStep').reset();
+    $('detailStep').reset(); resetNotice();
     receipt({...x,status:result.status});
     renderMap();
   } catch(e) {
@@ -1548,6 +1576,8 @@ function init() {
   });
   on('retry','click',()=>refresh());
   on('next','click',proceed); on('mobNext','click',proceed);
+  on('notice','scroll',checkNotice);
+  window.addEventListener('resize',checkNotice);
   on('back','click',()=>{
     setStep(1); refresh(true);
     if (selected) rowByTable.get(selected).b.scrollIntoView({block:'center'});

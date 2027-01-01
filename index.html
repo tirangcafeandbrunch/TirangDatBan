@@ -345,6 +345,9 @@ footer span{margin:0 5px}
 .tablephoto img{display:block;width:auto;height:auto;max-width:100%;max-height:70vh;object-fit:contain;margin:0 auto;border-radius:8px}
 .tp-empty{padding:32px 16px;text-align:center;color:var(--sub)}
 .tablephoto figcaption{padding:10px 6px 2px;font-weight:600;color:var(--brown)}
+.tablelink{vertical-align:middle;gap:6px;min-height:36px;padding:6px 12px;border:1px solid #6c9070;border-radius:8px;background:#e6f0e2;color:#285238;font-weight:700;cursor:pointer}
+.tablelink:hover{background:#d6e6d0}
+.tablelink[aria-expanded="true"]{background:#2f6247;border-color:#244932;color:white}
 .notice{margin-top:20px;padding:14px 16px;max-height:400px;overflow-y:auto;background:#f5efe3;color:#65513f;border:1px solid #e4d9c5;border-radius:10px;font-size:.93rem;line-height:1.6;-webkit-overflow-scrolling:touch}
 .notice h3{margin:0 0 8px;font-size:.98rem;letter-spacing:.02em;color:#4a3426}
 .notice p{margin:0 0 10px}.notice p:last-child{margin-bottom:0}
@@ -972,20 +975,37 @@ window.addEventListener('resize',()=>{
   clearTimeout(photoTimer);
   photoTimer=setTimeout(()=>{ if (step===1 && selected) placePhoto(); },150);
 });
+// Tải ảnh bàn vào thẻ img: thử lần lượt các tên file và đuôi file
+function loadTableImage(img,id,onLoad,onFail) {
+  let n=0;
+  const cands=[...new Set([IMG_NAME[id],id].filter(Boolean))].flatMap(nm=>IMG_EXT.map(e=>IMG_DIR+nm+'.'+e));
+  img.onload=onLoad;
+  img.onerror=()=>{ if (++n<cands.length) img.src=cands[n]; else onFail(); };
+  img.src=cands[0];
+}
+// Trang quản trị: bấm tên bàn để mở / đóng ảnh ngay trong phiếu
+function toggleAdminPhoto(r,row,btn) {
+  const old=row.querySelector('.tablephoto');
+  if (old) { old.remove(); btn.setAttribute('aria-expanded','false'); return; }
+  const fig=node('figure',null,'tablephoto'), img=node('img'), empty=node('div','Chưa có ảnh cho bàn này','tp-empty');
+  img.alt='Ảnh bàn '+r.table+' tại '+r.area;
+  empty.hidden=true;
+  fig.append(img,empty,node('figcaption','Bàn '+r.table+' · '+r.area));
+  row.append(fig);
+  btn.setAttribute('aria-expanded','true');
+  const see=()=>fig.scrollIntoView({block:'nearest',behavior:'smooth'});
+  loadTableImage(img,r.table,see,()=>{ img.hidden=true; empty.hidden=false; see(); });
+}
 function showPhoto() {
   const t=selectedTable(), fig=$('tablePhoto'), img=$('tablePhotoImg');
   if (!t) { fig.hidden=true; img.removeAttribute('src'); photoFor=''; return; }
   txt('tablePhotoCap','Bàn '+t.id+' · '+t.area+' · '+t.capacity+' chỗ');
   if (photoFor===t.id) { placePhoto(); return; }
-  photoFor=t.id; let n=0;
-  const cands=[...new Set([IMG_NAME[t.id],t.id].filter(Boolean))].flatMap(nm=>IMG_EXT.map(e=>IMG_DIR+nm+'.'+e));
+  photoFor=t.id;
   img.hidden=false; show('tablePhotoEmpty',false);
   img.alt='Ảnh bàn '+t.id+' tại '+t.area;
-  const load=()=>{ img.src=cands[n]; };
   const see=()=>fig.scrollIntoView({block:'nearest',behavior:'smooth'});
-  img.onload=see;
-  img.onerror=()=>{ if (++n<cands.length) load(); else { img.hidden=true; show('tablePhotoEmpty',true); see(); } };
-  load();
+  loadTableImage(img,t.id,see,()=>{ img.hidden=true; show('tablePhotoEmpty',true); see(); });
   placePhoto();
 }
 function renderMap() {
@@ -1305,7 +1325,12 @@ function renderAdmin() {
     const info=node('div'), h=node('h3',r.name);
     const tag=node('span',r.status,'pill '+(r.status===confirmed?'confirmed':r.status===cancelled?'cancelled':''));
     h.append(tag); info.append(h);
-    info.append(node('p',formatDay(r.date)+' · '+range(r.time)+' · '+r.guests+' khách · '+r.table+' · '+r.area));
+    const when=node('p',formatDay(r.date)+' · '+range(r.time)+' · '+r.guests+' khách · ');
+    const photoBtn=node('button',r.table+' · '+r.area,'tablelink');
+    photoBtn.type='button'; photoBtn.title='Xem ảnh bàn';
+    photoBtn.setAttribute('aria-expanded','false');
+    photoBtn.onclick=()=>toggleAdminPhoto(r,row,photoBtn);
+    when.append(photoBtn); info.append(when);
     info.append(node('p',r.phone+' · '+r.id,'extra'));
     info.append(node('p','Nguồn khách · '+r.social+' / Đăng ký thẻ · '+r.member,'extra'));
     if (r.note) info.append(node('p','Ghi chú · '+r.note,'extra'));
